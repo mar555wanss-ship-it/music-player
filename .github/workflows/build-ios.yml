@@ -1,0 +1,57 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set bundle identifier
+        run: |
+          node -e "
+          const fs = require('fs');
+          const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+          app.expo.ios = { ...(app.expo.ios || {}), bundleIdentifier: 'com.marwan.musicplayer' };
+          fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
+          "
+
+      - name: Generate native iOS project
+        run: npx expo prebuild --platform ios
+
+      - name: Build app (unsigned)
+        run: |
+          cd ios
+          WORKSPACE=$(ls -d *.xcworkspace | head -n 1)
+          SCHEME="${WORKSPACE%.xcworkspace}"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/app.xcarchive" \
+            archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+
+      - name: Package IPA
+        run: |
+          cd ios/build/app.xcarchive/Products/Applications
+          mkdir Payload
+          cp -R *.app Payload/
+          zip -qr "$GITHUB_WORKSPACE/app.ipa" Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music-player-ipa
+          path: app.ipa
