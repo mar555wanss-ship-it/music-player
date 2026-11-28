@@ -23,6 +23,11 @@ jobs:
           const fs = require('fs');
           const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
           app.expo.ios = { ...(app.expo.ios || {}), bundleIdentifier: 'com.marwan.musicplayer' };
+          const skip = ['expo-audio', 'expo-media-control'];
+          const plugins = (app.expo.plugins || []).filter((p) => !skip.includes(Array.isArray(p) ? p[0] : p));
+          plugins.push(['expo-audio', { enableBackgroundPlayback: true }]);
+          plugins.push(['expo-media-control', { enableBackgroundAudio: true, audioSessionCategory: 'playback' }]);
+          app.expo.plugins = plugins;
           fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
           "
 
