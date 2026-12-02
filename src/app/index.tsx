@@ -19,7 +19,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Song, songsDir, uriOf, useApp } from "../lib/app";
+import { Song, getDir, uriOf, useApp } from "../lib/app";
 import { Theme } from "../lib/theme";
 import { Slider, Tap, buzz } from "../lib/ui";
 
@@ -297,7 +297,7 @@ export default function Index() {
   const details = (x: Song) => {
     let size = "";
     try {
-      size = `\nSize: ${((new File(songsDir, x.file).size ?? 0) / 1048576).toFixed(1)} MB`;
+      size = `\nSize: ${((new File(getDir(), x.file).size ?? 0) / 1048576).toFixed(1)} MB`;
     } catch {}
     Alert.alert(
       "Details",
