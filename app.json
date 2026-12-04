@@ -35,7 +35,43 @@
       ],
       "expo-audio",
       "expo-media-control",
-      "expo-alternate-app-icons"
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Blue",
+            "iconPath": "./assets/icons/blue.png"
+          },
+          {
+            "name": "Green",
+            "iconPath": "./assets/icons/green.png"
+          },
+          {
+            "name": "Orange",
+            "iconPath": "./assets/icons/orange.png"
+          },
+          {
+            "name": "Pink",
+            "iconPath": "./assets/icons/pink.png"
+          },
+          {
+            "name": "Purple",
+            "iconPath": "./assets/icons/purple.png"
+          },
+          {
+            "name": "Red",
+            "iconPath": "./assets/icons/red.png"
+          },
+          {
+            "name": "Teal",
+            "iconPath": "./assets/icons/teal.png"
+          },
+          {
+            "name": "Yellow",
+            "iconPath": "./assets/icons/yellow.png"
+          }
+        ]
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
