@@ -3,22 +3,10 @@ export const hex2rgb = (h: string): number[] => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 export const rgb2hex = (r: number, g: number, b: number) =>
-  "#" +
-  [r, g, b]
-    .map((v) =>
-      Math.round(Math.max(0, Math.min(255, v)))
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("");
+  '#' + [r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 export const mix = (a: string, b: string, t: number) => {
-  const x = hex2rgb(a),
-    y = hex2rgb(b);
-  return rgb2hex(
-    x[0] + (y[0] - x[0]) * t,
-    x[1] + (y[1] - x[1]) * t,
-    x[2] + (y[2] - x[2]) * t,
-  );
+  const x = hex2rgb(a), y = hex2rgb(b);
+  return rgb2hex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t);
 };
 const lin = (v: number) => {
   v /= 255;
@@ -29,8 +17,7 @@ export const lum = (h: string) => {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 };
 export const contrast = (a: string, b: string) => {
-  const x = lum(a),
-    y = lum(b);
+  const x = lum(a), y = lum(b);
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 export function hsv2hex(h: number, s: number, v: number) {
@@ -42,36 +29,28 @@ export function hsv2hex(h: number, s: number, v: number) {
 }
 export function hex2hsv(hex: string) {
   const [r, g, b] = hex2rgb(hex).map((v) => v / 255);
-  const max = Math.max(r, g, b),
-    min = Math.min(r, g, b),
-    d = max - min;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
   let h = 0;
-  if (d)
-    h =
-      max === r
-        ? ((g - b) / d) % 6
-        : max === g
-          ? (b - r) / d + 2
-          : (r - g) / d + 4;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return { h: (h * 60 + 360) % 360, s: max ? d / max : 0, v: max };
 }
 
 // ألوان التطبيق بتتحسب من اللون المختار، وبتتعدّل أوتوماتيك عشان الكلام يفضل مقروء
-export function makeTheme(accent: string) {
-  const panel = "#0e0e10";
+export function makeTheme(accent: string, hasBg = false) {
+  const ref = '#0e0e10';
   let text = accent; // اللون كخط أو أيقونة على الخلفية السودا
-  for (let i = 0; i < 12 && contrast(text, panel) < 4.5; i++)
-    text = mix(text, "#ffffff", 0.12);
-  const darkOn = contrast(accent, "#ffffff") < 3; // لون فاتح: الكلام فوقه يبقى أسود
+  for (let i = 0; i < 12 && contrast(text, ref) < 4.5; i++) text = mix(text, '#ffffff', 0.12);
+  const darkOn = contrast(accent, '#ffffff') < 3; // لون فاتح: الكلام فوقه يبقى أسود
   let fill = accent; // لون الأزرار والتابات
-  if (!darkOn)
-    for (let i = 0; i < 14 && contrast(fill, "#ffffff") < 4.5; i++)
-      fill = mix(fill, "#000000", 0.07);
-  const on = darkOn ? "#141414" : "#ffffff";
-  let deep = mix(accent, "#000000", 0.45);
-  for (let i = 0; i < 10 && contrast(deep, "#ffffff") < 4.5; i++)
-    deep = mix(deep, "#000000", 0.1);
-  const tints = [deep, mix(deep, "#000000", 0.25), mix(deep, "#000000", 0.12)];
-  return { accent, text, fill, on, deep, tints };
+  if (!darkOn) for (let i = 0; i < 14 && contrast(fill, '#ffffff') < 4.5; i++) fill = mix(fill, '#000000', 0.07);
+  const on = darkOn ? '#141414' : '#ffffff';
+  let deep = mix(accent, '#000000', 0.45);
+  for (let i = 0; i < 10 && contrast(deep, '#ffffff') < 4.5; i++) deep = mix(deep, '#000000', 0.1);
+  const tints = [deep, mix(deep, '#000000', 0.25), mix(deep, '#000000', 0.12)];
+  // لو فيه صورة خلفية، الكروت والشاشات بتبقى نص شفافة عشان الصورة تبان
+  const base = hasBg ? 'transparent' : '#000';
+  const panel = hasBg ? 'rgba(14,14,16,0.74)' : '#0e0e10';
+  const screen = hasBg ? 'rgba(0,0,0,0.5)' : '#000';
+  return { accent, text, fill, on, deep, tints, base, panel, screen };
 }
 export type Theme = ReturnType<typeof makeTheme>;

@@ -22,11 +22,14 @@ jobs:
           node -e "
           const fs = require('fs');
           const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
-          app.expo.ios = { ...(app.expo.ios || {}), bundleIdentifier: 'com.marwan.musicplayer' };
-          const skip = ['expo-audio', 'expo-media-control'];
+          app.expo.ios = { ...(app.expo.ios || {}), bundleIdentifier: 'com.marwan.musicplayer', icon: './assets/icons/red.png' };
+          app.expo.icon = './assets/icons/red.png';
+          const skip = ['expo-audio', 'expo-media-control', 'expo-image-picker', 'expo-alternate-app-icons'];
           const plugins = (app.expo.plugins || []).filter((p) => !skip.includes(Array.isArray(p) ? p[0] : p));
           plugins.push(['expo-audio', { enableBackgroundPlayback: true }]);
           plugins.push(['expo-media-control', { enableBackgroundAudio: true, audioSessionCategory: 'playback' }]);
+          plugins.push(['expo-image-picker', { photosPermission: 'Choose a background image for the app.' }]);
+          plugins.push(['expo-alternate-app-icons', ['orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'].map((n) => ({ name: n, ios: { light: './assets/icons/' + n + '.png' } }))]);
           app.expo.plugins = plugins;
           fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
           "

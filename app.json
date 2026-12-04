@@ -34,7 +34,8 @@
         }
       ],
       "expo-audio",
-      "expo-media-control"
+      "expo-media-control",
+      "expo-alternate-app-icons"
     ],
     "experiments": {
       "typedRoutes": true,

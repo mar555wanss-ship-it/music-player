@@ -3,7 +3,9 @@ import { AccessibilityInfo, Alert } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { createAudioPlayer, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { makeTheme } from './theme';
+import * as ImagePicker from 'expo-image-picker';
+import { hex2rgb, makeTheme } from './theme';
+import { readTags } from './id3';
 import { hap } from './ui';
 
 // expo-media-control بيشتغل في النسخة المثبتة (IPA) بس، مش في Expo Go
@@ -12,7 +14,8 @@ try {
   MC = require('expo-media-control');
 } catch {}
 
-export type Song = { id: string; file: string; name: string; artist: string; dur?: number };
+export type Song = { id: string; file: string; name: string; artist: string; dur?: number; art?: string; artChecked?: boolean };
+export type Bg = { file: string; blur: number; bright: number; match: boolean };
 export type Playlist = { id: string; name: string; songIds: string[] };
 export type Repeat = 'off' | 'all' | 'one';
 export type SortKey = 'title' | 'artist' | 'recent';
@@ -25,6 +28,31 @@ let _lib: File | undefined;
 export const getDir = () => (_dir = _dir ?? new Directory(Paths.document, 'songs'));
 const getLib = () => (_lib = _lib ?? new File(Paths.document, 'library.json'));
 export const uriOf = (s: Song) => new File(getDir(), s.file).uri;
+export const artUri = (s: Song) => (s.art ? new File(getDir(), s.art).uri : undefined);
+
+// أيقونات التطبيق: 8 ألوان، والتطبيق بيختار الأقرب للون اللي اخترته
+const ICONS: [string, string][] = [['red', '#ff2d3d'], ['orange', '#ff8a1f'], ['yellow', '#ffd21f'], ['green', '#2fd16b'], ['teal', '#19c8c0'], ['blue', '#3d8bff'], ['purple', '#9b5cff'], ['pink', '#ff5cae']];
+const nearestIcon = (hex: string) => {
+  const c = hex2rgb(hex);
+  let best = ICONS[0][0], d0 = Infinity;
+  for (const [n, h] of ICONS) {
+    const r = hex2rgb(h);
+    const d = (c[0] - r[0]) ** 2 + (c[1] - r[1]) ** 2 + (c[2] - r[2]) ** 2;
+    if (d < d0) { d0 = d; best = n; }
+  }
+  return best;
+};
+function saveArt(file: string, pic: { mime: string; data: Uint8Array }) {
+  const name = `${file}.${pic.mime.includes('png') ? 'png' : 'jpg'}`;
+  const f = new File(getDir(), name);
+  if (!f.exists) f.create();
+  f.write(pic.data);
+  return name;
+}
+let AI: any = null;
+try {
+  AI = require('expo-alternate-app-icons');
+} catch {}
 export const parseName = (file: string) => {
   const n = file.replace(/\.[^/.]+$/, '');
   const i = n.indexOf(' - ');
@@ -61,6 +89,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [haptics, setHaptics] = useState(true);
   const [showDur, setShowDur] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey>('title');
+  const [bg, setBg] = useState<Bg | null>(null);
+  const [keepBoth, setKeepBoth] = useState<string[]>([]);
+  const [iconSync, setIconSync] = useState(true);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<Repeat>('off');
   const [loaded, setLoaded] = useState(false);
@@ -74,7 +105,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const pending = useRef<{ timer: any; expire?: () => void } | null>(null);
   const player = useAudioPlayer(null);
   const status = useAudioPlayerStatus(player);
-  const theme = useMemo(() => makeTheme(accent), [accent]);
+  const hasBg = !!bg;
+  const theme = useMemo(() => makeTheme(accent, hasBg), [accent, hasBg]);
   hap.on = haptics;
 
   // ---- تحميل وحفظ المكتبة ----
@@ -95,7 +127,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (typeof d.haptics === 'boolean') setHaptics(d.haptics);
           if (typeof d.showDur === 'boolean') setShowDur(d.showDur);
           if (d.sortKey) setSortKey(d.sortKey);
-          const keep = new Set(list.map((x) => x.file));
+          if (d.bg) setBg(d.bg);
+          if (d.keepBoth) setKeepBoth(d.keepBoth);
+          if (typeof d.iconSync === 'boolean') setIconSync(d.iconSync);
+          const keep = new Set(list.flatMap((x) => [x.file, x.art].filter(Boolean) as string[]));
           for (const f of getDir().list()) if (f instanceof File && !keep.has(f.name)) { try { f.delete(); } catch {} }
         }
       } catch {}
@@ -113,9 +148,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!loaded) return;
     try {
       if (!getLib().exists) getLib().create();
-      getLib().write(JSON.stringify({ songs, favs, playlists, accent, speed, volume, haptics, showDur, sortKey }));
+      getLib().write(JSON.stringify({ songs, favs, playlists, accent, speed, volume, haptics, showDur, sortKey, bg, keepBoth, iconSync }));
     } catch {}
-  }, [loaded, songs, favs, playlists, accent, speed, volume, haptics, showDur, sortKey]);
+  }, [loaded, songs, favs, playlists, accent, speed, volume, haptics, showDur, sortKey, bg, keepBoth, iconSync]);
 
   // ---- رسالة Undo: بتفضل 10 ثواني، وبعدها الحذف يتنفّذ فعلاً ----
   function flushToast() {
@@ -151,9 +186,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     for (const a of assets) {
       try {
         const file = `${Date.now()}-${added.length}-${a.name.replace(/[^\w.\- ]+/g, '_')}`;
-        await new File(a.uri).copy(new File(getDir(), file));
+        const dest = new File(getDir(), file);
+        await new File(a.uri).copy(dest);
         try { new File(a.uri).delete(); } catch {}
-        added.push({ id: file, file, ...parseName(a.name) });
+        const song: Song = { id: file, file, ...parseName(a.name), artChecked: true };
+        try {
+          const t = readTags(await dest.bytes());
+          if (t.title) song.name = t.title;
+          if (t.artist) song.artist = t.artist;
+          if (t.pic) song.art = saveArt(file, t.pic);
+        } catch {}
+        added.push(song);
       } catch {}
     }
     if (!added.length) {
@@ -239,7 +282,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (wasFav) setFavs((p) => [...p, s.id]);
         setPlaylists((p) => p.map((pl) => (inPl.includes(pl.id) ? { ...pl, songIds: [...pl.songIds, s.id] } : pl)));
       },
-      () => { try { new File(getDir(), s.file).delete(); } catch {} },
+      () => {
+        try { new File(getDir(), s.file).delete(); } catch {}
+        if (s.art) { try { new File(getDir(), s.art).delete(); } catch {} }
+      },
     );
   }
   function createPlaylist(name: string, ids: string[] = []) {
@@ -313,7 +359,62 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (current && !current.dur && status.duration > 0) setSongs((p) => p.map((x) => (x.id === current.id ? { ...x, dur: status.duration } : x)));
   }, [currentId, status.duration]);
 
+  // ---- صور الأغاني للأغاني القديمة (واحدة واحدة) ----
+  const artBusy = useRef(false);
+  useEffect(() => {
+    if (!loaded || artBusy.current) return;
+    const todo = songs.find((x) => !x.artChecked && !broken.includes(x.id));
+    if (!todo) return;
+    artBusy.current = true;
+    (async () => {
+      let art: string | undefined;
+      try {
+        const t = readTags(await new File(getDir(), todo.file).bytes());
+        if (t.pic) art = saveArt(todo.file, t.pic);
+      } catch {}
+      setSongs((p) => p.map((x) => (x.id === todo.id ? { ...x, artChecked: true, ...(art ? { art } : {}) } : x)));
+      artBusy.current = false;
+    })();
+  }, [loaded, songs, broken]);
+
+  // ---- صورة الخلفية ----
+  async function chooseBackground() {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+    if (r.canceled || !r.assets?.[0]) return;
+    try {
+      const uri = r.assets[0].uri;
+      const ext = (uri.split('.').pop() ?? 'jpg').split('?')[0].slice(0, 5);
+      const file = `bg-${Date.now()}.${ext}`;
+      await new File(uri).copy(new File(Paths.document, file));
+      if (bg) { try { new File(Paths.document, bg.file).delete(); } catch {} }
+      setBg({ file, blur: bg?.blur ?? 40, bright: bg?.bright ?? 60, match: bg?.match ?? false });
+    } catch {
+      Alert.alert('Could not set the image', 'Try a different image.');
+    }
+  }
+  function removeBackground() {
+    if (bg) { try { new File(Paths.document, bg.file).delete(); } catch {} }
+    setBg(null);
+  }
+  const setBgOpts = (o: Partial<Bg>) => setBg((b) => (b ? { ...b, ...o } : b));
+
+  // ---- أيقونة التطبيق بتتغير مع اللون (بعد ما تبطّل تحرّك اللون بثانيتين) ----
+  useEffect(() => {
+    if (!loaded || !iconSync || !AI) return;
+    const t = setTimeout(async () => {
+      try {
+        if (!AI.supportsAlternateIcons) return;
+        const want = nearestIcon(accent);
+        const target = want === 'red' ? null : want;
+        if ((AI.getAppIconName() ?? null) === target) return;
+        await AI.setAlternateAppIcon(target);
+      } catch {}
+    }, 2000);
+    return () => clearTimeout(t);
+  }, [accent, iconSync, loaded]);
+
   const value = {
+    bg, setBgOpts, chooseBackground, removeBackground, keepBoth, setKeepBoth, iconSync, setIconSync,
     songs, favs, playlists, broken, loaded, theme, accent, setAccent, speed, volume, haptics, setHaptics, showDur, setShowDur, sortKey, setSortKey,
     shuffle, setShuffle, repeat, setRepeat, currentId, current, status, player, toast, flushToast, screenReader, reduceMotion,
     pickMusic, play, step, togglePlay, chooseSpeed, chooseVolume, toggleFav, removeSong, createPlaylist, renamePlaylist, addToPlaylist,
