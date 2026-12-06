@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../lib/app';
 import { BgLayers } from '../lib/backdrop';
@@ -8,6 +9,9 @@ export default function Background() {
   const app = useApp();
   const T = app.theme;
   const bg = app.bg;
+  const [blur, setBlur] = useState(bg?.blur ?? 40);
+  const [bright, setBright] = useState(bg?.bright ?? 60);
+  useEffect(() => { if (bg) { setBlur(bg.blur); setBright(bg.bright); } }, [bg?.file]);
   const off = { opacity: bg ? 1 : 0.45 } as const;
   return (
     <View style={{ flex: 1, backgroundColor: T.base }}>
@@ -16,7 +20,7 @@ export default function Background() {
         <View style={{ height: 190, borderRadius: 18, marginHorizontal: 12, marginTop: 4, overflow: 'hidden', backgroundColor: '#161618' }}>
           {bg ? (
             <>
-              <BgLayers bg={bg} accent={app.accent} />
+              <BgLayers bg={bg} accent={app.accent} scrim={0.35} />
               {[34, 96].map((top, i) => (
                 <View key={top} style={{ position: 'absolute', left: 16, right: 16, top, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)' }} />
@@ -30,7 +34,7 @@ export default function Background() {
             </View>
           )}
         </View>
-        <Text style={[p.sub, { paddingHorizontal: 30, paddingTop: 10, paddingBottom: 8 }]}>The image appears behind your songs and the player.</Text>
+        <Text style={[p.sub, { paddingHorizontal: 30, paddingTop: 10, paddingBottom: 8 }]}>The image appears inside the song list, and stays in place when you scroll.</Text>
         <Group>
           <View style={[p.row, { borderTopWidth: 0, gap: 10 }]}>
             <Tap style={[p.ghost, { flex: 1 }]} onPress={app.chooseBackground}><Text style={p.name}>{bg ? 'Change image' : 'Choose image'}</Text></Tap>
@@ -40,12 +44,12 @@ export default function Background() {
         <Label>Look</Label>
         <Group>
           <View style={[p.pad, off]} pointerEvents={bg ? 'auto' : 'none'}>
-            <View style={p.split}><Text style={p.name}>Blur</Text><Text style={p.val}>{Math.round(bg?.blur ?? 40)}%</Text></View>
-            <Slider value={bg?.blur ?? 40} min={0} max={100} color={T.accent} label="Blur" format={(v) => `${Math.round(v)}%`} onChange={(v) => app.setBgOpts({ blur: Math.round(v) })} />
+            <View style={p.split}><Text style={p.name}>Blur</Text><Text style={p.val}>{Math.round(blur)}%</Text></View>
+            <Slider value={blur} min={0} max={100} color={T.accent} label="Blur" format={(v) => `${Math.round(v)}%`} onChange={(v) => setBlur(Math.round(v))} onDone={(v) => app.setBgOpts({ blur: Math.round(v) })} />
           </View>
           <View style={[p.pad, off, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#26262b' }]} pointerEvents={bg ? 'auto' : 'none'}>
-            <View style={p.split}><Text style={p.name}>Brightness</Text><Text style={p.val}>{Math.round(bg?.bright ?? 60)}%</Text></View>
-            <Slider value={bg?.bright ?? 60} min={20} max={100} color={T.accent} label="Brightness" format={(v) => `${Math.round(v)}%`} onChange={(v) => app.setBgOpts({ bright: Math.round(v) })} />
+            <View style={p.split}><Text style={p.name}>Brightness</Text><Text style={p.val}>{Math.round(bright)}%</Text></View>
+            <Slider value={bright} min={20} max={100} color={T.accent} label="Brightness" format={(v) => `${Math.round(v)}%`} onChange={(v) => setBright(Math.round(v))} onDone={(v) => app.setBgOpts({ bright: Math.round(v) })} />
           </View>
           <View style={[p.row, off]} pointerEvents={bg ? 'auto' : 'none'}>
             <View style={{ flex: 1 }}>

@@ -43,14 +43,16 @@ export function makeTheme(accent: string, hasBg = false) {
   const darkOn = contrast(accent, '#ffffff') < 3; // لون فاتح: الكلام فوقه يبقى أسود
   let fill = accent; // لون الأزرار والتابات
   if (!darkOn) for (let i = 0; i < 14 && contrast(fill, '#ffffff') < 4.5; i++) fill = mix(fill, '#000000', 0.07);
+  for (let i = 0; i < 14 && contrast(fill, ref) < 1.8; i++) fill = mix(fill, '#ffffff', 0.08); // أسود/غامق جداً يتفتّح شوية عشان يبان
   const on = darkOn ? '#141414' : '#ffffff';
   let deep = mix(accent, '#000000', 0.45);
   for (let i = 0; i < 10 && contrast(deep, '#ffffff') < 4.5; i++) deep = mix(deep, '#000000', 0.1);
+  for (let i = 0; i < 10 && contrast(deep, ref) < 1.7; i++) deep = mix(deep, '#ffffff', 0.06);
   const tints = [deep, mix(deep, '#000000', 0.25), mix(deep, '#000000', 0.12)];
   // لو فيه صورة خلفية، الكروت والشاشات بتبقى نص شفافة عشان الصورة تبان
-  const base = hasBg ? 'transparent' : '#000';
-  const panel = hasBg ? 'rgba(14,14,16,0.74)' : '#0e0e10';
-  const screen = hasBg ? 'rgba(0,0,0,0.5)' : '#000';
+  const base = '#000';
+  const panel = '#0e0e10';
+  const screen = '#000';
   return { accent, text, fill, on, deep, tints, base, panel, screen };
 }
 export type Theme = ReturnType<typeof makeTheme>;

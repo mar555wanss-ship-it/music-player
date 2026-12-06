@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useApp } from '../lib/app';
-import { ColorWheel, Slider, Tap } from '../lib/ui';
-import { hex2hsv, hsv2hex } from '../lib/theme';
+import { Slider, Tap } from '../lib/ui';
+import { ColorPicker } from '../lib/colorpicker';
 import { Group, Label, PageHeader, p } from '../lib/page';
 
 export default function Settings() {
@@ -13,17 +13,7 @@ export default function Settings() {
   const router = useRouter();
   const T = app.theme;
   const [open, setOpen] = useState(false);
-  const [hsv, setHsv] = useState(() => hex2hsv(app.accent));
   const storage = useMemo(() => app.storageBytes(), [app.songs]);
-
-  const setColor = (h: number, s: number, v: number) => {
-    setHsv({ h, s, v });
-    app.setAccent(hsv2hex(h, s, v));
-  };
-  const reset = () => {
-    setHsv(hex2hsv('#ff2d3d'));
-    app.setAccent('#ff2d3d');
-  };
   const cfg: any = Constants.expoConfig ?? {};
   const info = (label: string, value: string) => (
     <View key={label} style={p.row}>
@@ -60,20 +50,7 @@ export default function Settings() {
             <View style={[p.dot, { backgroundColor: app.accent }]} />
             <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={20} color="#a3a3ab" />
           </Tap>
-          {open && (
-            <View style={{ paddingBottom: 14 }}>
-              <ColorWheel hue={hsv.h} sat={hsv.s} onChange={(h, s) => setColor(h, s, hsv.v)} />
-              <View style={p.pad}>
-                <View style={p.split}><Text style={p.name}>Brightness</Text><Text style={p.val}>{Math.round(hsv.v * 100)}%</Text></View>
-                <Slider value={hsv.v} min={0.35} max={1} color={T.accent} label="Brightness" format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setColor(hsv.h, hsv.s, v)} />
-              </View>
-              <View style={[p.split, { paddingHorizontal: 18, gap: 10 }]}>
-                <View style={p.hex}><Text style={p.name}>{app.accent.toUpperCase()}</Text></View>
-                <Tap style={p.ghost} onPress={reset}><Text style={[p.name, { fontSize: 14 }]}>Reset to red</Text></Tap>
-              </View>
-              <Text style={[p.sub, { paddingHorizontal: 18, paddingTop: 10 }]}>Buttons adjust automatically so their text stays easy to read.</Text>
-            </View>
-          )}
+          {open && <ColorPicker value={app.accent} onChange={app.setAccent} onReset={() => app.setAccent('#ff2d3d')} />}
           <Tap style={p.row} onPress={() => router.push('/settings-background' as any)} accessibilityRole="button">
             <Text style={[p.name, { flex: 1 }]}>Background image</Text>
             <Text style={p.val}>{app.bg ? 'On' : 'Off'}</Text>
@@ -96,7 +73,7 @@ export default function Settings() {
             info('Version', cfg.version ?? '1.0.0'),
             info('Songs in library', `${app.songs.length} ${app.songs.length === 1 ? 'song' : 'songs'}`),
             info('Storage used', storage > 1048576 ? `${(storage / 1048576).toFixed(0)} MB` : `${(storage / 1024).toFixed(0)} KB`),
-          ].map((x, i) => (i === 0 ? <View key={i} style={{ borderTopWidth: 0 }}>{x}</View> : x))}
+          ]}
         </Group>
       </ScrollView>
     </View>

@@ -22,11 +22,16 @@ export function Tap(props: PressableProps) {
   );
 }
 
-export function Slider({ value, min, max, onChange, color, label, format }: {
-  value: number; min: number; max: number; onChange: (v: number) => void; color: string; label: string; format: (v: number) => string;
+export function Slider({ value, min, max, onChange, onDone, color, label, format }: {
+  value: number; min: number; max: number; onChange: (v: number) => void; onDone?: (v: number) => void; color: string; label: string; format: (v: number) => string;
 }) {
   const w = useRef(1);
-  const set = (x: number) => onChange(min + Math.max(0, Math.min(x / w.current, 1)) * (max - min));
+  const last = useRef(value);
+  const set = (x: number) => {
+    const v = min + Math.max(0, Math.min(x / w.current, 1)) * (max - min);
+    last.current = v;
+    onChange(v);
+  };
   const pct = ((value - min) / (max - min)) * 100;
   return (
     <View
@@ -43,7 +48,8 @@ export function Slider({ value, min, max, onChange, color, label, format }: {
       onLayout={(e) => (w.current = e.nativeEvent.layout.width || 1)}
       onStartShouldSetResponder={() => true}
       onResponderGrant={(e) => set(e.nativeEvent.locationX)}
-      onResponderMove={(e) => set(e.nativeEvent.locationX)}>
+      onResponderMove={(e) => set(e.nativeEvent.locationX)}
+      onResponderRelease={() => onDone?.(last.current)}>
       <View pointerEvents="none" style={{ height: 5, borderRadius: 3, backgroundColor: '#2e2e33' }}>
         <View style={{ width: `${pct}%`, height: 5, borderRadius: 3, backgroundColor: color }} />
       </View>
