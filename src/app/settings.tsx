@@ -3,10 +3,10 @@ import { ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
-import { useApp } from '../lib/app';
-import { Slider, Tap } from '../lib/ui';
-import { ColorPicker } from '../lib/colorpicker';
-import { Group, Label, PageHeader, p } from '../lib/page';
+import { useApp } from '../store/app';
+import { Slider, Tap } from '../components/controls';
+import { ColorPicker } from '../components/colorpicker';
+import { Group, Label, PageHeader, p } from '../components/page';
 
 export default function Settings() {
   const app = useApp();

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useApp } from '../lib/app';
-import { BgLayers } from '../lib/backdrop';
-import { Slider, Tap, Toggle } from '../lib/ui';
-import { Group, Label, PageHeader, p } from '../lib/page';
+import { useApp } from '../store/app';
+import { BgLayers } from '../components/backdrop';
+import { Slider, Tap, Toggle } from '../components/controls';
+import { Group, Label, PageHeader, p } from '../components/page';
 
 export default function Background() {
   const app = useApp();

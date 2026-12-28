@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { File } from 'expo-file-system';
-import { Song, getDir, useApp } from '../lib/app';
-import { Tap } from '../lib/ui';
-import { findSimilar, groupKey } from '../lib/similar';
-import { PageHeader, ToastBar, p } from '../lib/page';
+import { Song, getDir, useApp } from '../store/app';
+import { Tap } from '../components/controls';
+import { findSimilar, groupKey } from '../utils/similar';
+import { PageHeader, ToastBar, p } from '../components/page';
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 

@@ -1,4 +1,4 @@
-import type { Song } from './app';
+import type { Song } from '../store/app';
 
 const norm = (t: string) => t.toLowerCase().replace(/\(\d+\)/g, '').replace(/\bcopy\b/g, '').replace(/[\s\-_.,()\[\]'"!?]+/g, '');
 export const groupKey = (g: Song[]) => g.map((x) => x.id).sort().join('|');

@@ -4,9 +4,9 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { createAudioPlayer, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import * as ImagePicker from 'expo-image-picker';
-import { hex2hsv, makeTheme } from './theme';
-import { readTags } from './id3';
-import { hap } from './ui';
+import { makeTheme } from '../theme/theme';
+import { readTags } from '../utils/id3';
+import { hap } from '../components/controls';
 
 // expo-media-control بيشتغل في النسخة المثبتة (IPA) بس، مش في Expo Go
 let MC: any = null;
@@ -30,21 +30,6 @@ const getLib = () => (_lib = _lib ?? new File(Paths.document, 'library.json'));
 export const uriOf = (s: Song) => new File(getDir(), s.file).uri;
 export const artUri = (s: Song) => (s.art ? new File(getDir(), s.art).uri : undefined);
 
-// أيقونات التطبيق: 8 ألوان، والتطبيق بيختار الأقرب للون اللي اخترته
-const ICONS: [string, string][] = [['red', '#ff2d3d'], ['orange', '#ff8a1f'], ['yellow', '#ffd21f'], ['green', '#2fd16b'], ['teal', '#19c8c0'], ['sky', '#5ac4f6'], ['blue', '#3d8bff'], ['purple', '#9b5cff'], ['pink', '#ff5cae']];
-// الأيقونة الأقرب للون: الأبيض والأسود والرمادي حسب السطوع، والباقي حسب درجة اللون (فاتح أو غامق مش فارق)
-const nearestIcon = (hex: string) => {
-  const { h, s, v } = hex2hsv(hex);
-  if (v < 0.22) return 'black';
-  if (s < 0.13) return v > 0.8 ? 'white' : v > 0.4 ? 'gray' : 'black';
-  let best = 'red', d0 = Infinity;
-  for (const [n, c] of ICONS) {
-    const d = Math.abs(h - hex2hsv(c).h);
-    const dist = Math.min(d, 360 - d);
-    if (dist < d0) { d0 = dist; best = n; }
-  }
-  return best;
-};
 function saveArt(file: string, pic: { mime: string; data: Uint8Array }) {
   const name = `${file}.${pic.mime.includes('png') ? 'png' : 'jpg'}`;
   const f = new File(getDir(), name);
@@ -52,10 +37,6 @@ function saveArt(file: string, pic: { mime: string; data: Uint8Array }) {
   f.write(pic.data);
   return name;
 }
-let AI: any = null;
-try {
-  AI = require('expo-alternate-app-icons');
-} catch {}
 export const parseName = (file: string) => {
   let n = file;
   try { n = decodeURIComponent(file); } catch {}
@@ -96,7 +77,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [sortKey, setSortKey] = useState<SortKey>('title');
   const [bg, setBg] = useState<Bg | null>(null);
   const [keepBoth, setKeepBoth] = useState<string[]>([]);
-  const [iconSync, setIconSync] = useState(true);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<Repeat>('off');
   const [loaded, setLoaded] = useState(false);
@@ -134,7 +114,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           if (d.sortKey) setSortKey(d.sortKey);
           if (d.bg) setBg(d.bg);
           if (d.keepBoth) setKeepBoth(d.keepBoth);
-          if (typeof d.iconSync === 'boolean') setIconSync(d.iconSync);
           const keep = new Set(list.flatMap((x) => [x.file, x.art].filter(Boolean) as string[]));
           for (const f of getDir().list()) if (f instanceof File && !keep.has(f.name)) { try { f.delete(); } catch {} }
         }
@@ -155,11 +134,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const t = setTimeout(() => {
       try {
         if (!getLib().exists) getLib().create();
-        getLib().write(JSON.stringify({ songs, favs, playlists, accent, speed, volume, haptics, showDur, sortKey, bg, keepBoth, iconSync }));
+        getLib().write(JSON.stringify({ songs, favs, playlists, accent, speed, volume, haptics, showDur, sortKey, bg, keepBoth }));
       } catch {}
     }, 500);
     return () => clearTimeout(t);
-  }, [loaded, songs, favs, playlists, accent, speed, volume, haptics, showDur, sortKey, bg, keepBoth, iconSync]);
+  }, [loaded, songs, favs, playlists, accent, speed, volume, haptics, showDur, sortKey, bg, keepBoth]);
 
   // ---- رسالة Undo: بتفضل 10 ثواني، وبعدها الحذف يتنفّذ فعلاً ----
   function flushToast() {
@@ -407,23 +386,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }
   const setBgOpts = (o: Partial<Bg>) => setBg((b) => (b ? { ...b, ...o } : b));
 
-  // ---- أيقونة التطبيق بتتغير مع اللون (بعد ما تبطّل تحرّك اللون بثانيتين) ----
-  useEffect(() => {
-    if (!loaded || !iconSync || !AI) return;
-    const t = setTimeout(async () => {
-      try {
-        if (!AI.supportsAlternateIcons) return;
-        const want = nearestIcon(accent);
-        const target = want === 'red' ? null : want[0].toUpperCase() + want.slice(1);
-        if ((AI.getAppIconName() ?? null) === target) return;
-        await AI.setAlternateAppIcon(target);
-      } catch {}
-    }, 2000);
-    return () => clearTimeout(t);
-  }, [accent, iconSync, loaded]);
-
   const value = {
-    bg, setBgOpts, chooseBackground, removeBackground, keepBoth, setKeepBoth, iconSync, setIconSync,
+    bg, setBgOpts, chooseBackground, removeBackground, keepBoth, setKeepBoth,
     songs, favs, playlists, broken, loaded, theme, accent, setAccent, speed, volume, haptics, setHaptics, showDur, setShowDur, sortKey, setSortKey,
     shuffle, setShuffle, repeat, setRepeat, currentId, current, status, player, toast, flushToast, screenReader, reduceMotion,
     pickMusic, play, step, togglePlay, chooseSpeed, chooseVolume, toggleFav, removeSong, createPlaylist, renamePlaylist, addToPlaylist,

@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'react-native';
-import { AppProvider } from '../lib/app';
+import { AppProvider } from '../store/app';
 
 export default function RootLayout() {
   return (

@@ -4,11 +4,11 @@
     "slug": "music-player",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/icons/icon.png",
     "scheme": "musicplayer",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/icons/icon.png"
     },
     "android": {
       "adaptiveIcon": {
@@ -34,44 +34,7 @@
         }
       ],
       "expo-audio",
-      "expo-media-control",
-      [
-        "expo-alternate-app-icons",
-        [
-          {
-            "name": "Blue",
-            "iconPath": "./assets/icons/blue.png"
-          },
-          {
-            "name": "Green",
-            "iconPath": "./assets/icons/green.png"
-          },
-          {
-            "name": "Orange",
-            "iconPath": "./assets/icons/orange.png"
-          },
-          {
-            "name": "Pink",
-            "iconPath": "./assets/icons/pink.png"
-          },
-          {
-            "name": "Purple",
-            "iconPath": "./assets/icons/purple.png"
-          },
-          {
-            "name": "Red",
-            "iconPath": "./assets/icons/red.png"
-          },
-          {
-            "name": "Teal",
-            "iconPath": "./assets/icons/teal.png"
-          },
-          {
-            "name": "Yellow",
-            "iconPath": "./assets/icons/yellow.png"
-          }
-        ]
-      ]
+      "expo-media-control"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -3,8 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Tap } from './ui';
-import { useApp } from './app';
+import { Tap } from './controls';
+import { useApp } from '../store/app';
 
 // هيدر صفحات الإعدادات (سهم رجوع + عنوان)
 export function PageHeader({ title }: { title: string }) {

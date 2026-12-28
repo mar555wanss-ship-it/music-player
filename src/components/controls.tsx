@@ -1,8 +1,6 @@
 import { useRef } from 'react';
-import { GestureResponderEvent, Pressable, PressableProps, View } from 'react-native';
+import { Pressable, PressableProps, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
-import { hsv2hex } from './theme';
 
 // الاهتزاز: بيتشغل ويتقفل من الإعدادات المتقدمة
 export const hap = { on: true };
@@ -73,44 +71,5 @@ export function Toggle({ value, onChange, label, color }: { value: boolean; onCh
         <View style={{ position: 'absolute', top: 2, left: value ? 22 : 2, width: 27, height: 27, borderRadius: 14, backgroundColor: '#fff' }} />
       </View>
     </Pressable>
-  );
-}
-
-// دايرة الألوان: الزاوية = درجة اللون، والمسافة من النص = التشبّع
-const WS = 224, C = WS / 2, SAT_R = 0.68;
-const pt = (deg: number, r = C) => {
-  const a = ((deg - 90) * Math.PI) / 180;
-  return [C + r * Math.cos(a), C + r * Math.sin(a)];
-};
-const WEDGES = Array.from({ length: 72 }, (_, i) => {
-  const [x0, y0] = pt(i * 5), [x1, y1] = pt(i * 5 + 5.8);
-  return { d: `M${C} ${C}L${x0} ${y0}A${C} ${C} 0 0 1 ${x1} ${y1}Z`, c: hsv2hex(i * 5, 1, 1) };
-});
-export function ColorWheel({ hue, sat, onChange }: { hue: number; sat: number; onChange: (h: number, s: number) => void }) {
-  const upd = (e: GestureResponderEvent) => {
-    const dx = e.nativeEvent.locationX - C, dy = e.nativeEvent.locationY - C;
-    onChange(((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360, Math.min(Math.hypot(dx, dy) / (C * SAT_R), 1));
-  };
-  const [tx, ty] = pt(hue, sat * C * SAT_R);
-  return (
-    <View
-      style={{ width: WS, height: WS, alignSelf: 'center' }}
-      accessible
-      accessibilityLabel="Color wheel. Drag to choose a color"
-      onStartShouldSetResponder={() => true}
-      onResponderGrant={upd}
-      onResponderMove={upd}>
-      <Svg width={WS} height={WS} pointerEvents="none">
-        <Defs>
-          <RadialGradient id="w" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#fff" stopOpacity="1" />
-            <Stop offset={String(SAT_R)} stopColor="#fff" stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        {WEDGES.map((w, i) => <Path key={i} d={w.d} fill={w.c} />)}
-        <Circle cx={C} cy={C} r={C} fill="url(#w)" />
-      </Svg>
-      <View pointerEvents="none" style={{ position: 'absolute', left: tx - 14, top: ty - 14, width: 28, height: 28, borderRadius: 14, borderWidth: 3, borderColor: '#fff' }} />
-    </View>
   );
 }

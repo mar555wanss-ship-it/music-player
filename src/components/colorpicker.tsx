@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Dimensions, GestureResponderEvent, Text, TextInput, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Tap } from './ui';
-import { hex2hsv, hex2rgb, hsv2hex, rgb2hex } from './theme';
+import { Tap } from './controls';
+import { hex2hsv, hex2rgb, hsv2hex, rgb2hex } from '../theme/theme';
 
 // منتقي ألوان بـ3 أوضاع: شبكة، طيف، وشرايط (RGB + Hex) — زي منتقي ألوان iOS
 const W = Math.floor(Dimensions.get('window').width - 24 - 36);
