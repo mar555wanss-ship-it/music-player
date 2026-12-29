@@ -19,10 +19,11 @@ src/
     colorpicker.tsx         منتقي الألوان (Grid / Spectrum / Sliders)
     page.tsx                هيدر وكروت صفحات الإعدادات + رسالة Undo
     backdrop.tsx            طبقات صورة الخلفية
+    intro.tsx               أنيميشن فتح التطبيق (الصورة نفسها)
   utils/
     id3.ts                  قراءة العنوان والفنان وصورة الغلاف من ملفات MP3
     similar.ts              البحث عن الأغاني المتشابهة
-assets/icons/             أيقونة التطبيق
+assets/brand/note.png     أيقونة التطبيق وشاشة البداية (نفس الصورة)
 .github/workflows/build-ios.yml   بناء ملف الـ IPA على GitHub
 ```
 

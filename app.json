@@ -4,11 +4,11 @@
     "slug": "music-player",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icons/icon.png",
+    "icon": "./assets/brand/note.png",
     "scheme": "musicplayer",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/icons/icon.png"
+      "icon": "./assets/brand/note.png"
     },
     "android": {
       "adaptiveIcon": {
@@ -28,9 +28,10 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#000000",
+          "image": "./assets/brand/note.png",
+          "imageWidth": 240,
+          "resizeMode": "contain"
         }
       ],
       "expo-audio",

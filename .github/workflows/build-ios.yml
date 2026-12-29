@@ -22,8 +22,8 @@ jobs:
           node -e "
           const fs = require('fs');
           const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
-          app.expo.ios = { ...(app.expo.ios || {}), bundleIdentifier: 'com.marwan.musicplayer', icon: './assets/icons/icon.png' };
-          app.expo.icon = './assets/icons/icon.png';
+          app.expo.ios = { ...(app.expo.ios || {}), bundleIdentifier: 'com.marwan.musicplayer', icon: './assets/brand/note.png' };
+          app.expo.icon = './assets/brand/note.png';
           const skip = ['expo-audio', 'expo-media-control', 'expo-image-picker'];
           const plugins = (app.expo.plugins || []).filter((p) => !skip.includes(Array.isArray(p) ? p[0] : p));
           plugins.push(['expo-audio', { enableBackgroundPlayback: true }]);
